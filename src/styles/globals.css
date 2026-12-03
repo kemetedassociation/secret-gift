@@ -1,0 +1,181 @@
+@import 'tailwindcss';
+@import './animations.css';
+
+@theme {
+  --color-ink: #08090d;
+  --color-ink-2: #12141b;
+  --color-ink-3: #1a1d26;
+  --color-gold: #d6b574;
+  --color-gold-light: #f1ddaa;
+  --color-gold-deep: #a8874a;
+  --color-crimson: #7a1823;
+  --color-crimson-light: #b23a48;
+  --color-paper: #f4f1ea;
+  --color-mist: #8b8d96;
+
+  --font-display: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Space Grotesk', ui-monospace, 'SF Mono', monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  html {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-gold) 35%, transparent);
+    color: var(--color-paper);
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--color-gold-light);
+    outline-offset: 4px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+}
+
+/* Curseur personnalisé : uniquement avec une souris, jamais au toucher. */
+@media (pointer: fine) and (hover: hover) {
+  html.has-custom-cursor,
+  html.has-custom-cursor button,
+  html.has-custom-cursor a {
+    cursor: none;
+  }
+  html.has-custom-cursor input,
+  html.has-custom-cursor textarea {
+    cursor: text;
+  }
+}
+
+@layer components {
+  /* Fond : vignette + grain très léger */
+  .stage {
+    background:
+      radial-gradient(120% 80% at 50% 0%, #161922 0%, transparent 60%),
+      radial-gradient(90% 60% at 50% 110%, rgba(122, 24, 35, 0.16) 0%, transparent 70%),
+      var(--color-ink);
+  }
+
+  .grain::after {
+    content: '';
+    position: fixed;
+    inset: -50%;
+    pointer-events: none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    z-index: 60;
+  }
+
+  .text-gold-sheen {
+    background: linear-gradient(100deg, #a8874a 0%, #d6b574 30%, #f9ebc4 48%, #d6b574 62%, #a8874a 100%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .hairline {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-gold) 70%, transparent), transparent);
+  }
+
+  .panel {
+    background: linear-gradient(180deg, rgba(26, 29, 38, 0.82), rgba(18, 20, 27, 0.9));
+    border: 1px solid color-mix(in srgb, var(--color-gold) 18%, transparent);
+    box-shadow:
+      0 30px 80px -30px rgba(0, 0, 0, 0.9),
+      inset 0 1px 0 rgba(241, 221, 170, 0.06);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--color-gold);
+  }
+
+  .corner-frame {
+    position: relative;
+  }
+  .corner-frame::before,
+  .corner-frame::after {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-color: var(--color-gold);
+    opacity: 0.7;
+    pointer-events: none;
+  }
+  .corner-frame::before {
+    top: -1px;
+    left: -1px;
+    border-top: 1px solid;
+    border-left: 1px solid;
+  }
+  .corner-frame::after {
+    bottom: -1px;
+    right: -1px;
+    border-bottom: 1px solid;
+    border-right: 1px solid;
+  }
+
+  .field {
+    width: 100%;
+    background: rgba(8, 9, 13, 0.7);
+    border: 1px solid color-mix(in srgb, var(--color-gold) 30%, transparent);
+    color: var(--color-paper);
+    font-family: var(--font-mono);
+    letter-spacing: 0.3em;
+    text-align: center;
+    text-transform: uppercase;
+    padding: 0.95rem 1rem;
+    font-size: 1.25rem;
+    border-radius: 2px;
+    transition:
+      border-color 0.3s,
+      box-shadow 0.3s;
+  }
+  .field::placeholder {
+    color: color-mix(in srgb, var(--color-mist) 60%, transparent);
+    letter-spacing: 0.25em;
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--color-gold);
+    box-shadow: 0 0 0 4px rgba(214, 181, 116, 0.1), 0 0 30px -6px rgba(214, 181, 116, 0.4);
+  }
+  .field[aria-invalid='true'] {
+    border-color: var(--color-crimson-light);
+  }
+}
