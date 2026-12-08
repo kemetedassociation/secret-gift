@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Brain, Eye, KeyRound } from 'lucide-react'
+import { Brain, Eye, KeyRound, Star } from 'lucide-react'
 import { briefing, DOSSIER_NUMBER } from '../data/messages'
+import { DIFFICULTIES, type Difficulty } from '../data/puzzles'
 import { useAudio } from '../hooks/useAudio'
 import { GoldButton } from './ui/GoldButton'
 import { ProgressBar } from './ProgressBar'
@@ -9,6 +10,8 @@ import { Scene } from './ui/Scene'
 
 interface Props {
   progress: number
+  difficulty: Difficulty | null
+  onChoose: (difficulty: Difficulty) => void
   onLaunch: () => void
 }
 
@@ -16,7 +19,7 @@ const ICONS = [Eye, Brain, KeyRound]
 const ease = [0.22, 1, 0.36, 1] as const
 
 /** Le dossier secret s'ouvre et dévoile le briefing des trois missions. */
-export function MissionBriefing({ progress, onLaunch }: Props) {
+export function MissionBriefing({ progress, difficulty, onChoose, onLaunch }: Props) {
   const reduce = useReducedMotion()
   const [open, setOpen] = useState(!!reduce)
   const { play } = useAudio()
@@ -97,7 +100,7 @@ export function MissionBriefing({ progress, onLaunch }: Props) {
                         <span className="block font-mono text-[0.6rem] tracking-[0.3em] text-mist">{m.code}</span>
                         <span className="block font-display text-base tracking-[0.14em] text-gold-light">{m.name}</span>
                       </span>
-                      <span className="font-mono text-[0.58rem] tracking-[0.2em] text-mist">
+                      <span className="shrink-0 font-mono text-[0.55rem] tracking-[0.14em] text-mist">
                         {complete ? 'VALIDÉE' : 'VERROUILLÉE'}
                       </span>
                     </motion.li>
@@ -125,9 +128,10 @@ export function MissionBriefing({ progress, onLaunch }: Props) {
                 animate={{ opacity: 1 }}
                 transition={{ delay: 2, duration: 0.8 }}
               >
+                <DifficultyPicker value={difficulty} onChange={onChoose} locked={progress > 0} />
                 <ProgressBar value={progress} />
-                <GoldButton pulse onClick={onLaunch}>
-                  {briefing.cta}
+                <GoldButton pulse={!!difficulty} onClick={onLaunch} disabled={!difficulty}>
+                  {difficulty ? briefing.cta : briefing.chooseFirst}
                 </GoldButton>
               </motion.div>
             </motion.div>
@@ -135,5 +139,59 @@ export function MissionBriefing({ progress, onLaunch }: Props) {
         </AnimatePresence>
       </div>
     </Scene>
+  )
+}
+
+function DifficultyPicker({
+  value,
+  onChange,
+  locked,
+}: {
+  value: Difficulty | null
+  onChange: (d: Difficulty) => void
+  locked: boolean
+}) {
+  const { play } = useAudio()
+  return (
+    <fieldset className="w-full">
+      <legend className="eyebrow mb-4 w-full text-center">{briefing.chooseLevel}</legend>
+      <div role="radiogroup" className="grid gap-2.5 sm:grid-cols-3">
+        {DIFFICULTIES.map((d) => {
+          const selected = value === d.id
+          return (
+            <button
+              key={d.id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              disabled={locked && !selected}
+              onClick={() => {
+                if (locked) return
+                onChange(d.id)
+                play('tick')
+              }}
+              className={`flex items-center gap-3 border px-4 py-3 text-left transition-colors sm:flex-col sm:items-center sm:gap-2 sm:px-3 sm:py-4 sm:text-center ${
+                selected
+                  ? 'border-gold bg-gold/10 shadow-[0_0_24px_-8px_rgba(214,181,116,0.7)]'
+                  : 'border-gold/15 bg-ink/40 hover:border-gold/40 disabled:opacity-40'
+              }`}
+            >
+              <span className="flex shrink-0 gap-0.5 text-gold" aria-hidden="true">
+                {[1, 2, 3].map((n) => (
+                  <Star key={n} size={13} strokeWidth={1.5} fill={n <= d.stars ? 'currentColor' : 'none'} className={n <= d.stars ? '' : 'opacity-30'} />
+                ))}
+              </span>
+              <span className="flex-1">
+                <span className={`block font-display text-[0.95rem] tracking-[0.08em] ${selected ? 'text-gold-light' : 'text-paper'}`}>
+                  {d.name}
+                </span>
+                <span className="block font-mono text-[0.55rem] tracking-[0.22em] text-gold/80 uppercase">{d.audience}</span>
+                <span className="mt-1 block text-xs leading-snug text-mist">{d.description}</span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </fieldset>
   )
 }

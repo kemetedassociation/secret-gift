@@ -1,35 +1,131 @@
 import { describe, expect, it } from 'vitest'
-import { HIDDEN_MESSAGE, normalizeAnswer, PUZZLE_ORDER, puzzles, SYMBOL_SUM } from '../data/puzzles'
+import {
+  caesar,
+  CIPHER_PLAIN,
+  CIPHER_SHIFT,
+  DIFFICULTIES,
+  DIFFICULTY_IDS,
+  getPuzzles,
+  HIDDEN_MESSAGE,
+  LEGEND_VALUES,
+  lockFeedback,
+  normalizeAnswer,
+  PUZZLE_ORDER,
+  SYMBOL_SUM,
+} from '../data/puzzles'
 import { canEnter, experienceReducer, initialState, SCENES } from '../hooks/useExperience'
 import { buildCertificate, makeSerial } from '../utils/pdfGenerator'
 import * as messages from '../data/messages'
 
-describe('énigmes', () => {
+const lutin = getPuzzles('lutin')
+const agent = getPuzzles('agent')
+const legende = getPuzzles('legende')
+
+/** Tous les codes à 4 chiffres distincts. */
+const distinctCodes = Array.from({ length: 10000 }, (_, i) => String(i).padStart(4, '0')).filter(
+  (c) => new Set(c).size === 4,
+)
+
+describe('énigmes · Apprenti lutin', () => {
   it('épreuve 1 : la somme des symboles vaut 10', () => {
     expect(SYMBOL_SUM).toBe(10)
-    expect(puzzles.code.check('10')).toBe(true)
-    expect(puzzles.code.check(' 10 ')).toBe(true)
-    expect(puzzles.code.check('010')).toBe(true)
-    for (const wrong of ['', '9', '11', '1O', 'dix', '10.5', '-10']) expect(puzzles.code.check(wrong)).toBe(false)
+    expect(lutin.code.check('10')).toBe(true)
+    expect(lutin.code.check(' 10 ')).toBe(true)
+    expect(lutin.code.check('010')).toBe(true)
+    for (const wrong of ['', '9', '11', '1O', 'dix', '10.5', '-10']) expect(lutin.code.check(wrong)).toBe(false)
   })
 
-  it('épreuve 2 : les initiales du message forment NOEL', () => {
+  it('épreuve 2 : les initiales (mises en évidence) forment NOEL', () => {
+    expect(lutin.invisible.highlight).toBe(true)
     expect(HIDDEN_MESSAGE.map((l) => l[0]).join('')).toBe('NOEL')
-    for (const ok of ['NOEL', 'noël', 'Noel', ' n o ë l ', 'N.O.E.L']) expect(puzzles.invisible.check(ok)).toBe(true)
-    for (const wrong of ['', 'NOE', 'LEON', 'NOELS', 'MPSETCEL']) expect(puzzles.invisible.check(wrong)).toBe(false)
+    for (const ok of ['NOEL', 'noël', 'Noel', ' n o ë l ', 'N.O.E.L']) expect(lutin.invisible.check(ok)).toBe(true)
+    for (const wrong of ['', 'NOE', 'LEON', 'NOELS']) expect(lutin.invisible.check(wrong)).toBe(false)
   })
 
   it('épreuve 3 : 4 saisons + 4 lettres = 0008', () => {
     expect(4 + 'NOËL'.length).toBe(8)
-    expect(puzzles.lock.check('0008')).toBe(true)
-    for (const wrong of ['8', '0080', '8000', '0007', '']) expect(puzzles.lock.check(wrong)).toBe(false)
+    expect(lutin.lock.check('0008')).toBe(true)
+    for (const wrong of ['8', '0080', '8000', '0007', '']) expect(lutin.lock.check(wrong)).toBe(false)
+  })
+})
+
+describe('énigmes · Agent secret', () => {
+  it('épreuve 1 : les équations donnent ★=4 ●=2 ▲=3 ◆=1, combinaison = 12', () => {
+    const [s, c, t, l] = [4, 2, 3, 1]
+    expect([s + s, s + c, c + t, t + l]).toEqual([8, 6, 5, 4])
+    expect(s + t + c + t).toBe(12)
+    expect(agent.code.check('12')).toBe(true)
+    for (const wrong of ['10', '11', '13', '']) expect(agent.code.check(wrong)).toBe(false)
   })
 
+  it('épreuve 2 : acrostiche NOEL sans mise en évidence', () => {
+    expect(agent.invisible.highlight).toBe(false)
+    expect(agent.invisible.check('Noël')).toBe(true)
+  })
+
+  it('épreuve 3 : 25/12 → 2512', () => {
+    expect(agent.lock.check('2512')).toBe(true)
+    for (const wrong of ['1225', '0008', '2412']) expect(agent.lock.check(wrong)).toBe(false)
+  })
+})
+
+describe('énigmes · Légende du pôle Nord', () => {
+  it('épreuve 1 : le système d’équations a une seule solution, 7391', () => {
+    const solutions = distinctCodes.filter((code) => {
+      const [s, c, t, l] = code.split('').map(Number)
+      return c * c === s + l + l && t === c * c * l && t - c === s - l && s + t === 5 * c + l
+    })
+    expect(solutions).toEqual(['7391'])
+    const v = LEGEND_VALUES
+    expect(`${v['★']}${v['●']}${v['▲']}${v['◆']}`).toBe('7391')
+    expect(legende.code.check('7391')).toBe(true)
+    for (const wrong of ['7319', '1397', '10', '']) expect(legende.code.check(wrong)).toBe(false)
+  })
+
+  it('épreuve 2 : le message est un César de 3 qui désigne l’étoile', () => {
+    expect(legende.invisible.lines).toEqual(['OH PRW VHFUHW', 'EULOOH OD QXLW', 'DX VRPPHW GX VDSLQ'])
+    expect(legende.invisible.lines.map((l) => caesar(l, -CIPHER_SHIFT))).toEqual([...CIPHER_PLAIN])
+    for (const ok of ['étoile', 'ETOILE', "l'étoile", 'Étoiles']) expect(legende.invisible.check(ok)).toBe(true)
+    for (const wrong of ['NOEL', 'SAPIN', 'HWRLOH', '']) expect(legende.invisible.check(wrong)).toBe(false)
+  })
+
+  it('épreuve 3 : les cinq essais consignés mènent à une seule combinaison, 7391', () => {
+    const expected = (text: string) => {
+      if (text.startsWith('Aucun')) return { placed: 0, misplaced: 0 }
+      if (text.includes('un bien placé, un mal placé')) return { placed: 1, misplaced: 1 }
+      if (text.startsWith('Deux')) return { placed: 0, misplaced: 2 }
+      if (text.includes('bien placé')) return { placed: 1, misplaced: 0 }
+      return { placed: 0, misplaced: 1 }
+    }
+    const clues = legende.lock.clues
+    for (const clue of clues) expect(lockFeedback(clue.code, '7391')).toEqual(expected(clue.text))
+    const solutions = distinctCodes.filter((code) =>
+      clues.every((clue) => {
+        const f = lockFeedback(clue.code, code)
+        const e = expected(clue.text)
+        return f.placed === e.placed && f.misplaced === e.misplaced
+      }),
+    )
+    expect(solutions).toEqual(['7391'])
+    expect(legende.lock.check('7391')).toBe(true)
+  })
+
+  it('les indices ne se débloquent qu’après 3 échecs', () => {
+    expect(DIFFICULTIES.find((d) => d.id === 'legende')!.hintsAfter).toBe(3)
+  })
+})
+
+describe('tous niveaux', () => {
   it('le dernier indice de chaque épreuve contient la solution (personne ne reste bloqué)', () => {
-    expect(puzzles.code.hints.at(-1)).toContain('10')
-    expect(normalizeAnswer(puzzles.invisible.hints.at(-1)!)).toContain('NOEL')
-    expect(puzzles.lock.hints.at(-1)!.replace(/\s/g, '')).toContain('0008')
-    for (const id of PUZZLE_ORDER) expect(puzzles[id].check(puzzles[id].answer)).toBe(true)
+    for (const d of DIFFICULTY_IDS) {
+      const set = getPuzzles(d)
+      for (const id of PUZZLE_ORDER) {
+        const p = set[id]
+        expect(p.check(p.answer), `${d}/${id}`).toBe(true)
+        expect(normalizeAnswer(p.hints.at(-1)!), `${d}/${id}`).toContain(p.answer)
+        expect(p.hints).toHaveLength(3)
+      }
+    }
   })
 
   it('normalise accents, casse et ponctuation', () => {
@@ -40,9 +136,29 @@ describe('énigmes', () => {
 describe('navigation entre les scènes', () => {
   const walk = (n: number) => {
     let s = initialState()
-    for (let i = 0; i < n; i++) s = experienceReducer(s, { type: 'next' })
+    for (let i = 0; i < n; i++) {
+      if (s.scene === 'briefing') s = experienceReducer(s, { type: 'difficulty', difficulty: 'legende' })
+      s = experienceReducer(s, { type: 'next' })
+    }
     return s
   }
+
+  it('impossible de lancer les épreuves sans avoir choisi un niveau', () => {
+    let s = initialState()
+    s = experienceReducer(s, { type: 'next' })
+    s = experienceReducer(s, { type: 'next' })
+    expect(s.scene).toBe('briefing')
+    expect(experienceReducer(s, { type: 'next' }).scene).toBe('briefing')
+    expect(canEnter('code', [], null)).toBe(false)
+    s = experienceReducer(s, { type: 'difficulty', difficulty: 'lutin' })
+    expect(experienceReducer(s, { type: 'next' }).scene).toBe('code')
+  })
+
+  it('le niveau ne change plus une fois la première épreuve résolue', () => {
+    let s = walk(3)
+    s = experienceReducer(s, { type: 'solve', puzzle: 'code' })
+    expect(experienceReducer(s, { type: 'difficulty', difficulty: 'lutin' }).difficulty).toBe('legende')
+  })
 
   it("bloque l'accès aux scènes suivantes tant que l'épreuve n'est pas résolue", () => {
     const atCode = walk(3)
@@ -78,6 +194,7 @@ describe('navigation entre les scènes', () => {
     const r = experienceReducer(s, { type: 'restart' })
     expect(r.scene).toBe('intro')
     expect(r.solved).toEqual([])
+    expect(r.difficulty).toBeNull()
   })
 })
 
@@ -91,7 +208,7 @@ describe('contenus', () => {
 
 describe('certificat PDF', () => {
   it('génère un vrai PDF A4 paysage', async () => {
-    const doc = await buildCertificate(makeSerial(123456789))
+    const doc = await buildCertificate(makeSerial(123456789), 'NIVEAU : LÉGENDE DU PÔLE NORD')
     const bytes = new Uint8Array(doc.output('arraybuffer'))
     const head = new TextDecoder().decode(bytes.slice(0, 5))
     expect(head).toBe('%PDF-')

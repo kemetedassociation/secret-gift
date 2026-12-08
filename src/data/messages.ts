@@ -44,6 +44,8 @@ export const briefing = {
   ],
   lines: ['Trois étapes.', 'Trois défis.', 'Une seule récompense.'],
   objective: 'Votre objectif : découvrir ce qui se cache derrière ce mystérieux cadeau.',
+  chooseLevel: 'Choisissez votre niveau',
+  chooseFirst: 'Choisissez un niveau',
   cta: 'Lancer le premier défi',
 } as const
 

@@ -8,6 +8,7 @@ import { GoldBurst } from '../GoldBurst'
 import { ProgressBar } from '../ProgressBar'
 import { GoldButton } from '../ui/GoldButton'
 import { Scene } from '../ui/Scene'
+import { GlyphText } from '../ui/GlyphText'
 
 export type PuzzleStatus = 'idle' | 'error' | 'success'
 
@@ -33,6 +34,8 @@ interface Props {
   successCue?: 'success' | 'unlock'
   /** Texte affiché à la réussite (remplace celui de l'énigme). */
   successTitle?: readonly string[]
+  /** Nombre d'échecs avant que les indices se débloquent. */
+  hintsAfter?: number
 }
 
 const ease = [0.22, 1, 0.36, 1] as const
@@ -48,9 +51,12 @@ export function PuzzleShell({
   children,
   successCue = 'success',
   successTitle = ['ÉPREUVE VALIDÉE', 'ACCÈS AUTORISÉ'],
+  hintsAfter = 0,
 }: Props) {
   const [status, setStatus] = useState<PuzzleStatus>(alreadySolved ? 'success' : 'idle')
   const [attempts, setAttempts] = useState(0)
+  // Échecs cumulés : « Recommencer l'épreuve » ne reverrouille pas les indices.
+  const [failures, setFailures] = useState(0)
   const [hintsShown, setHintsShown] = useState(0)
   const [resetKey, setResetKey] = useState(0)
   const [burst, setBurst] = useState(0)
@@ -72,6 +78,7 @@ export function PuzzleShell({
       }
       setStatus('error')
       setAttempts((a) => a + 1)
+      setFailures((f) => f + 1)
       play('error')
       haptic(120)
       void shake.start({ x: [0, -10, 9, -7, 5, -3, 0], transition: { duration: 0.5 } })
@@ -103,7 +110,8 @@ export function PuzzleShell({
 
   const solved = status === 'success'
   const hintsLeft = puzzle.hints.length - hintsShown
-  const suggestHint = attempts >= 2 && hintsLeft > 0
+  const hintsLocked = failures < hintsAfter
+  const suggestHint = !hintsLocked && failures >= Math.max(2, hintsAfter) && hintsLeft > 0
 
   return (
     <Scene label={`Épreuve ${puzzle.number} : ${puzzle.title.toLowerCase()}`}>
@@ -124,7 +132,7 @@ export function PuzzleShell({
             <h2 className="mt-3 font-display text-[1.6rem] tracking-[0.12em] text-paper sm:text-3xl">{puzzle.title}</h2>
             <div className="hairline mx-auto mt-5 w-40" />
             <p className="mx-auto mt-5 max-w-md font-serif text-lg leading-snug text-paper/80 italic">
-              « {puzzle.intro} »
+              {`«\u00a0${puzzle.intro}\u00a0»`}
             </p>
           </header>
 
@@ -133,7 +141,9 @@ export function PuzzleShell({
           <AnimatePresence mode="wait" initial={false}>
             {!solved ? (
               <motion.div key="play" exit={{ opacity: 0, height: 0, transition: { duration: 0.5 } }}>
-                <p className="mt-7 text-center text-[0.95rem] text-paper/90">{puzzle.question}</p>
+                <p className="mt-7 text-center text-[0.95rem] text-paper/90">
+                  <GlyphText text={puzzle.question} />
+                </p>
 
                 <div className="mt-5" key={resetKey}>
                   {children({ submit, status, clearError })}
@@ -165,7 +175,9 @@ export function PuzzleShell({
                       transition={{ duration: 0.5 }}
                     >
                       <span className="font-mono text-[0.62rem] tracking-[0.2em] text-gold">INDICE {i + 1}</span>
-                      <span>{hint}</span>
+                      <span>
+                        <GlyphText text={hint} />
+                      </span>
                     </motion.li>
                   ))}
                 </ul>
@@ -174,12 +186,16 @@ export function PuzzleShell({
                   <GoldButton
                     variant="ghost"
                     onClick={showHint}
-                    disabled={hintsLeft === 0}
+                    disabled={hintsLeft === 0 || hintsLocked}
                     icon={<Lightbulb size={14} strokeWidth={1.6} />}
                     className={suggestHint ? 'animate-pulse-ring' : ''}
                     sound={false}
                   >
-                    {hintsLeft === 0 ? 'Plus d’indice' : `Indice (${hintsLeft})`}
+                    {hintsLocked
+                      ? `Indice dans ${hintsAfter - failures} essai${hintsAfter - failures > 1 ? 's' : ''}`
+                      : hintsLeft === 0
+                        ? 'Plus d’indice'
+                        : `Indice (${hintsLeft})`}
                   </GoldButton>
                   {(attempts > 0 || hintsShown > 0) && (
                     <GoldButton variant="subtle" onClick={restart} icon={<RotateCcw size={13} strokeWidth={1.6} />}>

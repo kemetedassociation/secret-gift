@@ -1,20 +1,23 @@
 import { motion } from 'framer-motion'
 import { chest } from '../data/messages'
-import { puzzles } from '../data/puzzles'
+import type { LockPuzzle } from '../data/puzzles'
 import { LockDials } from './puzzle/LockDials'
 import { PuzzleShell } from './puzzle/PuzzleShell'
 
 interface Props {
+  puzzle: LockPuzzle
+  hintsAfter: number
   progress: number
   alreadySolved: boolean
   onSolved: () => void
   onContinue: () => void
 }
 
-const puzzle = puzzles.lock
-
-/** Épreuve 03 — Le dernier verrou : cadenas à quatre chiffres (0008). */
-export function PuzzleThree(props: Props) {
+/**
+ * Épreuve 03 — Le dernier verrou : cadenas à quatre chiffres.
+ * Lutin : 0008. Agent : 2512. Légende : cadenas logique façon Mastermind (7391).
+ */
+export function PuzzleThree({ puzzle, ...props }: Props) {
   return (
     <PuzzleShell
       puzzle={puzzle}
@@ -22,7 +25,40 @@ export function PuzzleThree(props: Props) {
       continueLabel="Ouvrir le coffre"
       successCue="unlock"
       successTitle={chest.granted}
-      riddle={(status) => <Padlock open={status === 'success'} error={status === 'error'} />}
+      riddle={(status) => (
+        <div>
+          <Padlock open={status === 'success'} error={status === 'error'} />
+          {puzzle.clues.length > 0 && (
+            <div className="mt-6 border-t border-gold/10 pt-5">
+              <p className="mb-3 text-center font-mono text-[0.58rem] tracking-[0.28em] text-mist">ESSAIS CONSIGNÉS</p>
+              <ul className="space-y-2">
+                {puzzle.clues.map((clue, i) => (
+                  <motion.li
+                    key={clue.code}
+                    className="flex items-center gap-4 border border-gold/10 bg-ink/40 px-3 py-2.5"
+                    initial={{ opacity: 0, x: -8 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.5 + i * 0.12, duration: 0.5 }}
+                  >
+                    <span className="flex shrink-0 gap-1" aria-label={`Essai ${clue.code.split('').join(' ')}`}>
+                      {clue.code.split('').map((d, j) => (
+                        <span
+                          key={j}
+                          aria-hidden="true"
+                          className="flex h-8 w-6 items-center justify-center rounded-[2px] border border-gold/20 bg-ink font-mono text-base text-gold-light sm:w-7"
+                        >
+                          {d}
+                        </span>
+                      ))}
+                    </span>
+                    <span className="text-[0.8rem] leading-snug text-paper/80">{clue.text}</span>
+                  </motion.li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
     >
       {(api) => <LockDials {...api} />}
     </PuzzleShell>

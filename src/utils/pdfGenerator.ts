@@ -24,7 +24,7 @@ export function makeSerial(seed = Date.now()): string {
   return `SG-${DOSSIER_NUMBER}-${code}`
 }
 
-export async function buildCertificate(serial: string): Promise<JsPDF> {
+export async function buildCertificate(serial: string, level = 'NIVEAU : AGENT SECRET'): Promise<JsPDF> {
   const { jsPDF, GState } = await import('jspdf')
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
   const W = doc.internal.pageSize.getWidth()
@@ -113,12 +113,12 @@ export async function buildCertificate(serial: string): Promise<JsPDF> {
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(10)
   doc.setCharSpace(2.2)
-  const levelW = spacedWidth(doc, certificate.level) + 18
+  const levelW = spacedWidth(doc, level) + 18
   stroke(C.gold)
   doc.setLineWidth(0.4)
   doc.roundedRect(cx - levelW / 2, levelY - 6.5, levelW, 10.5, 1, 1)
   text(C.goldLight)
-  centered(doc, certificate.level, cx, levelY + 0.6)
+  centered(doc, level, cx, levelY + 0.6)
 
   // Pied : date / sceau / signature
   const footY = H - 42
@@ -204,8 +204,8 @@ function seal(doc: JsPDF, x: number, y: number): void {
 }
 
 /** Génère et télécharge le certificat. Retourne false si le navigateur a refusé. */
-export async function downloadCertificate(serial: string): Promise<boolean> {
-  const doc = await buildCertificate(serial)
+export async function downloadCertificate(serial: string, level?: string): Promise<boolean> {
+  const doc = await buildCertificate(serial, level)
   const blob = doc.output('blob')
   const url = URL.createObjectURL(blob)
   const filename = 'certificat-the-secret-gift-2026.pdf'

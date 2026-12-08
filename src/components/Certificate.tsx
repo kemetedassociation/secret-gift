@@ -9,6 +9,8 @@ import { Scene } from './ui/Scene'
 
 interface Props {
   serial: string
+  /** Mention du niveau réussi, ex. « NIVEAU : AGENT SECRET ». */
+  level: string
   onNext: () => void
 }
 
@@ -17,14 +19,14 @@ type DownloadState = 'idle' | 'working' | 'done' | 'error'
 const ease = [0.22, 1, 0.36, 1] as const
 
 /** Aperçu du certificat + génération du PDF noir et or. */
-export function Certificate({ serial, onNext }: Props) {
+export function Certificate({ serial, level, onNext }: Props) {
   const [state, setState] = useState<DownloadState>('idle')
   const { play } = useAudio()
 
   const download = async () => {
     setState('working')
     try {
-      const ok = await downloadCertificate(serial)
+      const ok = await downloadCertificate(serial, level)
       setState(ok ? 'done' : 'error')
       if (ok) play('success')
     } catch {
@@ -59,7 +61,7 @@ export function Certificate({ serial, onNext }: Props) {
             « {certificate.body} »
           </p>
           <p className="mx-auto mt-6 inline-block border border-gold/70 px-4 py-2 font-mono text-[0.62rem] tracking-[0.25em] text-gold-light">
-            {certificate.level}
+            {level}
           </p>
           <div className="mt-8 grid grid-cols-[1fr_auto_1fr] items-end gap-3">
             <div>

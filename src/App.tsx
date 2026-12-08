@@ -2,7 +2,7 @@ import { useCallback, useState, type ReactNode } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { AudioProvider, useAudio } from './hooks/useAudio'
 import { useExperience, type SceneId } from './hooks/useExperience'
-import type { PuzzleId } from './data/puzzles'
+import { difficultyInfo, getPuzzles, type PuzzleId } from './data/puzzles'
 import { Certificate } from './components/Certificate'
 import { CursorLight } from './components/CursorLight'
 import { FinalScreen } from './components/FinalScreen'
@@ -32,9 +32,12 @@ export default function App() {
 function Experience() {
   const [ready, setReady] = useState(false)
   const [chestOpened, setChestOpened] = useState(false)
-  const { state, next, solve, restart, progress } = useExperience()
+  const { state, next, solve, restart, chooseDifficulty, progress } = useExperience()
   const { play } = useAudio()
-  const { scene, solved, serial } = state
+  const { scene, solved, serial, difficulty } = state
+  // Avant le choix (intro, briefing), le niveau intermédiaire sert de valeur par défaut.
+  const level = difficultyInfo(difficulty ?? 'agent')
+  const set = getPuzzles(level.id)
 
   const advance = useCallback(() => {
     play('whoosh')
@@ -54,18 +57,21 @@ function Experience() {
     alreadySolved: solved.includes(id),
     onSolved: () => solve(id),
     onContinue: advance,
+    hintsAfter: level.hintsAfter,
   })
 
   const scenes: Record<SceneId, () => ReactNode> = {
     intro: () => <IntroScreen onStart={advance} />,
     transmission: () => <TransmissionScreen onAccept={advance} />,
-    briefing: () => <MissionBriefing progress={progress} onLaunch={advance} />,
-    code: () => <PuzzleOne {...puzzleProps('code')} />,
-    invisible: () => <PuzzleTwo {...puzzleProps('invisible')} />,
-    lock: () => <PuzzleThree {...puzzleProps('lock')} />,
+    briefing: () => (
+      <MissionBriefing progress={progress} difficulty={difficulty} onChoose={chooseDifficulty} onLaunch={advance} />
+    ),
+    code: () => <PuzzleOne puzzle={set.code} {...puzzleProps('code')} />,
+    invisible: () => <PuzzleTwo puzzle={set.invisible} {...puzzleProps('invisible')} />,
+    lock: () => <PuzzleThree puzzle={set.lock} {...puzzleProps('lock')} />,
     chest: () => <TreasureChest onReveal={advance} onOpened={onChestOpened} />,
     reveal: () => <GiftReveal onNext={advance} />,
-    certificate: () => <Certificate serial={serial} onNext={advance} />,
+    certificate: () => <Certificate serial={serial} level={level.certificateLevel} onNext={advance} />,
     future: () => <FutureMessage onNext={advance} />,
     final: () => <FinalScreen onReplay={replay} />,
   }

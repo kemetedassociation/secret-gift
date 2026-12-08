@@ -15,9 +15,16 @@ npm run preview    # tester le build
 
 ## Parcours
 
-Chargement + choix du son → Intro → Transmission → Briefing → Épreuve 01 (★●▲◆ = **10**) →
-Épreuve 02 (acrostiche, **NOËL**) → Épreuve 03 (cadenas, **0008**) → Coffre → Révélation →
-Certificat PDF → Message du futur → Fin (rejouer).
+Chargement + choix du son → Intro → Transmission → Briefing (choix du niveau) → 3 épreuves →
+Coffre → Révélation → Certificat PDF (avec le niveau réussi) → Message du futur → Fin (rejouer).
+
+| Épreuve | Apprenti lutin (enfants) | Agent secret (tout le monde) | Légende du pôle Nord (extrême) |
+|---|---|---|---|
+| 01 Code secret | valeurs données → **10** | valeurs à déduire → **12** | symboles = chiffres → **7391** |
+| 02 Message invisible | acrostiche, initiales dorées → **NOËL** | acrostiche → **NOËL** | César +3, puis devinette → **ÉTOILE** |
+| 03 Dernier verrou | saisons + lettres → **0008** | date de Noël → **2512** | cadenas logique (Mastermind) → **7391** |
+
+Au niveau Légende, les indices se débloquent après 3 échecs.
 
 - Chaque épreuve a 3 indices progressifs, le dernier donne la solution : personne ne reste bloqué.
 - « Recommencer l'épreuve » remet la saisie et les indices à zéro.
@@ -29,6 +36,11 @@ Certificat PDF → Message du futur → Fin (rejouer).
 
 - `src/data/messages.ts` : tous les textes des scènes et les prédictions 2027.
 - `src/data/puzzles.ts` : énoncés, réponses, indices et règles de validation.
+
+## Gravure laser (rondin de bois)
+
+`npm run gravure` génère `gravure/rondin-recto.svg` (QR code) et `gravure/rondin-verso.svg` (instructions),
+Ø 100 mm, formes noires pleines sans texte ni contour. Ne pas descendre le QR sous ~25 mm.
 
 ## Déploiement
 
